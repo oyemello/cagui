@@ -5,12 +5,12 @@ import { Button } from '@/components/ui/button';
 import { SendHorizonal, Loader2 } from 'lucide-react';
 
 const SUGGESTIONS = [
-  'Show me my top spending categories',
-  'Show open Jira issues by priority',
-  'Summarize the latest Confluence page',
-  'Compare this month vs last month spend',
-  'Show sprint board status',
-  'What bills are due this week?',
+  'Show the active sprint board',
+  'Show open issues by priority',
+  'What bugs are in progress?',
+  'Summarize the latest Confluence pages',
+  'Show all To Do issues',
+  'Which issues are highest priority?',
 ];
 
 export function ChatInput({ onSend, loading, hasMessages }) {
@@ -62,7 +62,7 @@ export function ChatInput({ onSend, loading, hasMessages }) {
         <textarea
           ref={textareaRef}
           rows={1}
-          placeholder="Ask anything about your data..."
+          placeholder="Ask anything about your Jira or Confluence data..."
           onKeyDown={handleKeyDown}
           onInput={handleInput}
           disabled={loading}

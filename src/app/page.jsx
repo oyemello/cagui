@@ -2,29 +2,35 @@
 import { useState, useCallback } from 'react';
 import { ChatThread } from '@/components/chat/ChatThread';
 import { ChatInput } from '@/components/chat/ChatInput';
-import { DataSourceBar } from '@/components/chat/DataSourceBar';
-import { buildBankContext } from '@/lib/data-sources/bank';
+import { Trello, BookOpen } from 'lucide-react';
 
 let msgId = 0;
 const nextId = () => String(++msgId);
 
+// Jira and Confluence are always active — no manual toggling needed
+const ACTIVE_SOURCES = ['jira', 'confluence'];
+
 export default function Home() {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [activeDataSources, setActiveDataSources] = useState([]);
-  const [bankData, setBankData] = useState(null); // processed bank context
 
-  function toggleSource(key) {
-    setActiveDataSources(prev =>
-      prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
-    );
-  }
-
-  function handleBankFileLoad(rawData) {
-    const ctx = buildBankContext(rawData);
-    setBankData(ctx);
-    setActiveDataSources(prev => prev.includes('bank') ? prev : [...prev, 'bank']);
-  }
+  const applyActions = useCallback(async (actions, setResults) => {
+    try {
+      const res = await fetch('/api/jira/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ actions }),
+      });
+      const data = await res.json();
+      setResults(data);
+    } catch (err) {
+      setResults({
+        results: [{ success: false, message: `Request failed: ${err.message}` }],
+        successCount: 0,
+        failureCount: 1,
+      });
+    }
+  }, []);
 
   const sendMessage = useCallback(async (content) => {
     if (!content.trim() || loading) return;
@@ -36,7 +42,6 @@ export default function Home() {
     setLoading(true);
 
     try {
-      // Build message history (exclude loading placeholders)
       const history = [...messages, userMsg]
         .filter(m => !m.loading)
         .map(m => ({ role: m.role, content: m.content }));
@@ -46,8 +51,8 @@ export default function Home() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: history,
-          bankData: activeDataSources.includes('bank') ? bankData : null,
-          activeDataSources,
+          bankData: null,
+          activeDataSources: ACTIVE_SOURCES,
         }),
       });
 
@@ -55,7 +60,16 @@ export default function Home() {
 
       setMessages(prev => prev.map(m =>
         m.id === loadingMsg.id
-          ? { ...m, loading: false, content: data.text || '', uiSpec: data.uiSpec || null }
+          ? {
+              ...m,
+              loading: false,
+              // Use clarify question as content so it appears in history sent back to AI
+              content: data.text || (data.clarify ? data.clarify.question : '') || '',
+              uiSpec: data.uiSpec || null,
+              clarify: data.clarify || null,
+              actions: data.actions?.length ? data.actions : null,
+              text: data.text || null,
+            }
           : m
       ));
     } catch (err) {
@@ -67,47 +81,49 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }, [messages, loading, activeDataSources, bankData]);
+  }, [messages, loading]);
 
   return (
     <div className="h-screen flex flex-col bg-background">
       {/* Header */}
       <header className="flex items-center justify-between px-5 py-3 border-b border-border/50">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <span className="text-sm font-bold tracking-tight text-foreground">CAGUI</span>
           <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
             Context-Aware Generative UI
           </span>
         </div>
-        <div className="flex items-center gap-1.5">
+
+        {/* Always-on connection status */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5">
+            <Trello className="h-3 w-3 text-blue-500" />
+            <span className="text-[10px] text-muted-foreground">Jira</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <BookOpen className="h-3 w-3 text-violet-500" />
+            <span className="text-[10px] text-muted-foreground">Confluence</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          </div>
+          <div className="w-px h-3 bg-border/50" />
           <span className="text-[10px] text-muted-foreground">shadcn</span>
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
         </div>
       </header>
 
-      {/* Data source toggles */}
-      <DataSourceBar
-        activeDataSources={activeDataSources}
-        onToggleSource={toggleSource}
-        onBankFileLoad={handleBankFileLoad}
-        bankLoaded={!!bankData}
-        jiraStatus={activeDataSources.includes('jira') ? 'connected' : 'disconnected'}
-        confluenceStatus={activeDataSources.includes('confluence') ? 'connected' : 'disconnected'}
-      />
-
       {/* Chat thread */}
-      <ChatThread messages={messages} />
+      <ChatThread messages={messages} onClarifyAnswer={sendMessage} onApplyActions={applyActions} />
 
       {/* Input */}
       <div className="px-4 pb-5 pt-2 border-t border-border/30">
-        <div className="max-w-3xl mx-auto">
+        <div className="max-w-4xl mx-auto">
           <ChatInput
             onSend={sendMessage}
             loading={loading}
             hasMessages={messages.length > 0}
           />
           <p className="text-center text-[10px] text-muted-foreground mt-2">
-            Components grounded in the shadcn design system manifest
+            Components generated at query time · shadcn design system
           </p>
         </div>
       </div>

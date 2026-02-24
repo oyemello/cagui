@@ -2,8 +2,6 @@
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-
 const PRIORITY_STYLES = {
   highest: 'text-red-600 dark:text-red-400',
   high: 'text-amber-600 dark:text-amber-400',
@@ -28,6 +26,23 @@ const ISSUE_TYPE_BADGE = {
   Subtask: 'secondary',
 };
 
+// Normalize an issue that may arrive as a string "[TES-1] Summary text"
+// or as a proper object { key, summary, priority, issueType, assignee, storyPoints }
+function normalizeIssue(issue) {
+  if (typeof issue === 'string') {
+    const match = issue.match(/^\[?([A-Z]+-\d+)\]?\s*(.+)$/);
+    return {
+      key: match?.[1] ?? '—',
+      summary: match?.[2] ?? issue,
+      priority: null,
+      issueType: null,
+      assignee: null,
+      storyPoints: null,
+    };
+  }
+  return issue;
+}
+
 export function SprintBoard({ title, columns = [], variant = 'default' }) {
   const isCompact = variant === 'compact';
 
@@ -40,8 +55,8 @@ export function SprintBoard({ title, columns = [], variant = 'default' }) {
         className="grid gap-3"
         style={{ gridTemplateColumns: `repeat(${Math.min(columns.length, 6)}, minmax(0, 1fr))` }}
       >
-        {columns.map((col) => (
-          <div key={col.id} className="flex flex-col gap-2">
+        {columns.map((col, colIdx) => (
+          <div key={col.id ?? col.label ?? colIdx} className="flex flex-col gap-2">
             {/* Column header */}
             <div className="flex items-center justify-between px-2 py-1.5 rounded-md bg-muted/60">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -53,10 +68,12 @@ export function SprintBoard({ title, columns = [], variant = 'default' }) {
             </div>
 
             {/* Issue cards */}
-            <ScrollArea className={col.issues?.length > 6 ? 'h-96' : 'h-auto'}>
+            <div>
               <div className="flex flex-col gap-1.5">
-                {(col.issues || []).map((issue, i) => (
-                  <Card key={i} className={cn('border shadow-none', isCompact ? 'py-2' : 'py-3')}>
+                {(col.issues || []).map((raw, i) => {
+                  const issue = normalizeIssue(raw);
+                  return (
+                  <Card key={issue.key ?? i} className={cn('border shadow-none', isCompact ? 'py-2' : 'py-3')}>
                     <CardContent className={cn('p-0', isCompact ? 'px-2.5' : 'px-3')}>
                       <div className="flex flex-col gap-1">
                         {/* Key + type */}
@@ -93,14 +110,15 @@ export function SprintBoard({ title, columns = [], variant = 'default' }) {
                       </div>
                     </CardContent>
                   </Card>
-                ))}
+                  );
+                })}
                 {(!col.issues || col.issues.length === 0) && (
                   <div className="text-[10px] text-muted-foreground text-center py-4 border border-dashed border-border/50 rounded-md">
                     Empty
                   </div>
                 )}
               </div>
-            </ScrollArea>
+            </div>
           </div>
         ))}
       </div>

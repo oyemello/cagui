@@ -43,7 +43,9 @@ export function buildManifestPrompt() {
     .map(([k, v]) => `  - "${k}": ${v}`)
     .join('\n');
 
-  const rules = m.compositionRules.map((r, i) => `${i + 1}. ${r}`).join('\n');
+  const principles = Object.entries(m.designPrinciples)
+    .map(([k, v]) => `  ${k}: ${v}`)
+    .join('\n');
 
-  return `## Available Components\n\n${components}\n\n## Layouts\n${layouts}\n\n## Composition Rules\n${rules}`;
+  return `## Available Components\n\n${components}\n\n## Layouts\n${layouts}\n\n## Design Principles\n${principles}`;
 }

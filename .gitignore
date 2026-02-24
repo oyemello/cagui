@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated components SQLite DB (runtime artifact — do not commit)
+/data/

@@ -6,7 +6,7 @@
 import * as babel from '@babel/core';
 import transformReactJsx from '@babel/plugin-transform-react-jsx';
 import transformModulesCjs from '@babel/plugin-transform-modules-commonjs';
-import { ALLOWED_IMPORTS, FORBIDDEN_IDENTIFIERS, FORBIDDEN_MODULES } from './import-allowlist.js';
+import { ALLOWED_IMPORTS, FORBIDDEN_IDENTIFIERS, FORBIDDEN_MODULES } from './import-allowlist';
 
 // Custom Babel plugin that walks the AST and rejects violations
 function securityPlugin() {
@@ -24,12 +24,9 @@ function securityPlugin() {
 
         // Check against allowlist
         // Allow exact matches and wildcard sub-path matches (e.g. '@/components/ui/card')
-        const allowed = [...ALLOWED_IMPORTS].some(allowed => {
-          if (allowed === source) return true;
-          // Allow any sub-path under @/components/ui/ and lucide-react
-          if (allowed === '@/components/ui/*' && source.startsWith('@/components/ui/')) return true;
-          return false;
-        });
+        const allowed =
+          ALLOWED_IMPORTS.has(source) ||
+          (ALLOWED_IMPORTS.has('@/components/ui/*') && source.startsWith('@/components/ui/'));
 
         if (!allowed) {
           throw new Error(`Security violation: import of non-allowlisted module "${source}"`);

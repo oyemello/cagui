@@ -7,9 +7,8 @@ import { searchPages, getSpaces, buildConfluenceContext, formatConfluenceContext
 import { formatHistoricalContextForPrompt } from '@/lib/data-sources/historical-sprints';
 import { getOrGenerateComponent } from '@/lib/component-generator/index';
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
 export async function POST(req) {
+  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
   try {
     const { messages, bankData, activeDataSources = [] } = await req.json();
 
@@ -58,7 +57,7 @@ export async function POST(req) {
             `  ${s.sprintName} [PI ${s.pi}] (${s.startDate} → ${s.endDate}): ` +
             `${s.issueCount} issues, ${s.totalStoryPoints}pts | ` +
             `Types: ${Object.entries(s.byType).map(([t,n]) => `${t}:${n}`).join(', ')} | ` +
-            `Team: ${Object.entries(s.teamPoints).sort(([,a],[,b])=>b-a).map(([m,p]) => `${m}=${p}pts/${s.teamIssues[m]}issues`).join(', ')}`
+            `Team: ${Object.entries(s.teamPoints).sort(([,a],[,b])=>(b as number)-(a as number)).map(([m,p]) => `${m}=${p}pts/${(s.teamIssues as Record<string,number>)[m]}issues`).join(', ')}`
           ).join('\n')
         : '';
 

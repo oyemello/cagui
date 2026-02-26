@@ -5,7 +5,14 @@
 
 import { buildManifestPrompt } from './design-system-loader';
 
-export function buildSystemPrompt({ bankContext, jiraContext, confluenceContext, historicalContext } = {}) {
+interface SystemPromptData {
+  bankContext?: string | null;
+  jiraContext?: string | null;
+  confluenceContext?: string | null;
+  historicalContext?: string | null;
+}
+
+export function buildSystemPrompt({ bankContext, jiraContext, confluenceContext, historicalContext }: SystemPromptData = {}) {
   const manifestSection = buildManifestPrompt();
 
   const dataSections = [];

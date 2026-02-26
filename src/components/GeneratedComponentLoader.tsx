@@ -57,12 +57,16 @@ function ErrorCard({ message }) {
   );
 }
 
-class GeneratedComponentErrorBoundary extends React.Component {
-  constructor(props) {
+interface ErrorBoundaryState {
+  error: Error | null;
+}
+
+class GeneratedComponentErrorBoundary extends React.Component<React.PropsWithChildren, ErrorBoundaryState> {
+  constructor(props: React.PropsWithChildren) {
     super(props);
     this.state = { error: null };
   }
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { error };
   }
   render() {
@@ -105,7 +109,7 @@ function useGeneratedComponent(componentId) {
         if (!cancelled) setState({ status: 'ready', Component, error: null });
       } catch (err) {
         console.error(`[GeneratedComponentLoader] ${componentId}:`, err);
-        if (!cancelled) setState({ status: 'error', Component: null, error: err.message });
+        if (!cancelled) setState({ status: 'error', Component: null, error: err instanceof Error ? err.message : String(err) });
       }
     }
 

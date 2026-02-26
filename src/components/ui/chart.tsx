@@ -10,7 +10,11 @@ const THEMES = {
   dark: ".dark"
 }
 
-const ChartContext = React.createContext(null)
+type ChartConfig = Record<string, { theme?: Record<string, string>; color?: string; label?: string; icon?: React.ComponentType }>
+
+interface ChartContextValue { config: ChartConfig }
+
+const ChartContext = React.createContext<ChartContextValue | null>(null)
 
 function useChart() {
   const context = React.useContext(ChartContext)
@@ -54,7 +58,7 @@ function ChartContainer({
 const ChartStyle = ({
   id,
   config
-}) => {
+}: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(([, config]) => config.theme || config.color)
 
   if (!colorConfig.length) {
@@ -185,7 +189,7 @@ function ChartTooltipContent({
                             {
                               "--color-bg": indicatorColor,
                               "--color-border": indicatorColor
-                            }
+                            } as React.CSSProperties
                           } />
                       )
                     )}

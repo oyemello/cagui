@@ -28,7 +28,7 @@ export async function searchIssues(jql = 'ORDER BY updated DESC', maxResults = 5
                   'customfield_10016', 'created', 'updated', 'labels'];
 
   async function fetchPage(nextPageToken) {
-    const body = { jql, maxResults: PAGE_SIZE, fields };
+    const body: Record<string, unknown> = { jql, maxResults: PAGE_SIZE, fields };
     if (nextPageToken) body.nextPageToken = nextPageToken;
     const r = await fetch(`${BASE}/rest/api/3/search/jql`, {
       method: 'POST',
@@ -266,11 +266,12 @@ export function formatJiraContextForPrompt(jiraContext) {
   // list. The AI receives pre-computed accurate numbers — it must use these
   // directly in chart props and never re-derive or estimate them.
 
-  const byStatus = {};
-  const byType = {};
-  const byPriority = {};
+  const byStatus: Record<string, number> = {};
+  const byType: Record<string, number> = {};
+  const byPriority: Record<string, number> = {};
   // assignee → { displayName, accountId, issueCount, storyPoints }
-  const byAssignee = {};
+  interface AssigneeStats { displayName: string; accountId: string | null; issueCount: number; storyPoints: number }
+  const byAssignee: Record<string, AssigneeStats> = {};
 
   for (const i of issues) {
     byStatus[i.status || 'Unknown'] = (byStatus[i.status || 'Unknown'] || 0) + 1;

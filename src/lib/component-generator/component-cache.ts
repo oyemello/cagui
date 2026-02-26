@@ -4,10 +4,12 @@
 // SQLite is the fallback for evicted entries and survives server restarts.
 
 import { LRUCache } from 'lru-cache';
-import { saveComponent, getComponentByCacheKey, getComponentById } from './db.js';
+import { saveComponent, getComponentByCacheKey, getComponentById } from './db';
+
+interface CacheEntry { componentId: string; compiledJs: string }
 
 // Process-level LRU — survives across requests within the same server process
-const lru = new LRUCache({
+const lru = new LRUCache<string, CacheEntry>({
   max: 30,
   // No TTL — generated components are immutable once created
 });

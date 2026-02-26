@@ -17,7 +17,7 @@ export function buildBankContext(customerData) {
   const totalIncome = recentTxns.filter(t => t.amount > 0).reduce((sum, t) => sum + t.amount, 0);
 
   // Category breakdown
-  const categoryMap = {};
+  const categoryMap: Record<string, number> = {};
   recentTxns.filter(t => t.amount < 0).forEach(t => {
     const cat = t.category || 'Uncategorized';
     categoryMap[cat] = (categoryMap[cat] || 0) + Math.abs(t.amount);

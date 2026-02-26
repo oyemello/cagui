@@ -7,11 +7,9 @@
 //   5. Return { componentId, compiledJs, fromCache }
 
 import OpenAI from 'openai';
-import { getCachedComponent, setCachedComponent, cacheKeyToComponentId } from './component-cache.js';
-import { transpileComponent } from './transpiler.js';
-import { buildGenerationPrompt } from '../prompt-builder.js';
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+import { getCachedComponent, setCachedComponent, cacheKeyToComponentId } from './component-cache';
+import { transpileComponent } from './transpiler';
+import { buildGenerationPrompt } from '../prompt-builder';
 
 /**
  * Main entry point. Given a generationHint from Phase 1, either returns
@@ -22,7 +20,10 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
  * @param {object} resolvedProps - The actual data to pass to the component as props
  * @returns {{ componentId: string, fromCache: boolean, error?: string }}
  */
-export async function getOrGenerateComponent(generationHint, resolvedProps) {
+export async function getOrGenerateComponent(
+  generationHint: { cacheKey: string; description: string; dataShape: object },
+  resolvedProps: unknown
+) {
   const { cacheKey, description, dataShape } = generationHint;
 
   // ── 1. Cache check ────────────────────────────────────────────────────────
@@ -37,6 +38,7 @@ export async function getOrGenerateComponent(generationHint, resolvedProps) {
   // ── 2. GPT-4o generation call ─────────────────────────────────────────────
   let sourceCode;
   try {
+    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
     const prompt = buildGenerationPrompt({ description, dataShape, resolvedProps });
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o',
@@ -54,8 +56,9 @@ export async function getOrGenerateComponent(generationHint, resolvedProps) {
 
     sourceCode = parsed.componentCode;
   } catch (err) {
-    console.error('[generator] GPT-4o generation failed:', err.message);
-    return { componentId: null, fromCache: false, error: `Generation failed: ${err.message}` };
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[generator] GPT-4o generation failed:', msg);
+    return { componentId: null, fromCache: false, error: `Generation failed: ${msg}` };
   }
 
   // ── 3. Transpile + security validate ─────────────────────────────────────
@@ -63,8 +66,9 @@ export async function getOrGenerateComponent(generationHint, resolvedProps) {
   try {
     compiledJs = transpileComponent(sourceCode);
   } catch (err) {
-    console.error('[generator] transpilation/security check failed:', err.message);
-    return { componentId: null, fromCache: false, error: `Transpilation failed: ${err.message}` };
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[generator] transpilation/security check failed:', msg);
+    return { componentId: null, fromCache: false, error: `Transpilation failed: ${msg}` };
   }
 
   // ── 4. Store ──────────────────────────────────────────────────────────────

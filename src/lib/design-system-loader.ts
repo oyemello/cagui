@@ -19,23 +19,24 @@ export function getActiveDesignSystemName() {
 export function buildManifestPrompt() {
   const m = getManifest();
   const components = Object.entries(m.components).map(([id, def]) => {
-    const props = Object.entries(def.props || {})
-      .map(([k, v]) => `    - ${k} (${v.type}${v.required ? ', required' : ''}): ${v.description || (Array.isArray(v.values) ? v.values.join(' | ') : '')}`)
+    const d = def as any;
+    const props = Object.entries(d.props || {})
+      .map(([k, v]) => `    - ${k} (${(v as any).type}${(v as any).required ? ', required' : ''}): ${(v as any).description || (Array.isArray((v as any).values) ? (v as any).values.join(' | ') : '')}`)
       .join('\n');
 
-    const visualizers = def.visualizers
-      ? '\n  Visualizers:\n' + Object.entries(def.visualizers)
+    const visualizers = d.visualizers
+      ? '\n  Visualizers:\n' + Object.entries(d.visualizers)
           .map(([k, v]) => `    - "${k}": ${v}`)
           .join('\n')
       : '';
 
-    const constraints = def.constraints
-      ? '\n  Constraints: ' + Object.values(def.constraints).join('. ')
+    const constraints = d.constraints
+      ? '\n  Constraints: ' + Object.values(d.constraints as Record<string, string>).join('. ')
       : '';
 
     return `Component: "${id}"
-  Description: ${def.description}
-  Variants: ${(def.variants || []).join(', ')}
+  Description: ${d.description}
+  Variants: ${(d.variants || []).join(', ')}
   Props:\n${props}${visualizers}${constraints}`;
   }).join('\n\n');
 
